@@ -1,4 +1,4 @@
-# wx-article-optimize
+# wx-article-optimize-skill
 
 微信公众号文章抓取与 Markdown 重排技能。输入 `mp.weixin.qq.com` 文章链接，完成正文提取、图片/视频解析、去冗余和结构化排版，输出一份干净、可读、图文位置正确的 Markdown 文档。
 
@@ -26,7 +26,7 @@
 ## 目录结构
 
 ```text
-wx-article-optimize/
+wx-article-optimize-skill/
 ├── README.md          # 项目说明（本文件）
 ├── LICENSE            # MIT 许可证
 ├── SKILL.md           # 技能主体：5 步流水线、解析脚本、排版规范、验证清单
@@ -50,18 +50,18 @@ wx-article-optimize/
 
 ```bash
 # 进入项目目录
-cd wx-article-optimize
+cd wx-article-optimize-skill
 
 # Claude Code 用户级技能目录
 mkdir -p ~/.claude/skills
-ln -s "$(pwd)" ~/.claude/skills/wx-article-optimize
+ln -s "$(pwd)" ~/.claude/skills/wx-article-optimize-skill
 ```
 
 或复制到项目级技能目录：
 
 ```bash
 mkdir -p .claude/skills
-cp -R wx-article-optimize .claude/skills/
+cp -R wx-article-optimize-skill .claude/skills/
 ```
 
 ### 其他智能体
@@ -74,7 +74,7 @@ cp -R wx-article-optimize .claude/skills/
 |:---|:---:|:---|
 | 文章 URL | 是 | 形如 `https://mp.weixin.qq.com/s/...` |
 | `curl` | 是 | 抓取 HTML |
-| 输出目录 | 可选 | 默认 `output/wx-article-optimize/` |
+| 输出目录 | 可选 | 默认 `output/wx-article-optimize-skill/` |
 | User-Agent | 内置 | 必须包含 `MicroMessenger`，否则会进入验证页 |
 | API Key | 不需要 | 不调用任何付费接口 |
 
@@ -99,7 +99,7 @@ https://mp.weixin.qq.com/s/xxxxx
 ### 3. 指定输出文件名
 
 ```text
-重排这篇文章，保存为 output/wx-article-optimize/AI编程上下文管理.md：
+重排这篇文章，保存为 output/wx-article-optimize-skill/AI编程上下文管理.md：
 https://mp.weixin.qq.com/s/xxxxx
 ```
 
@@ -115,7 +115,7 @@ https://mp.weixin.qq.com/s/xxxxx
 ## 输出说明
 
 ```text
-output/wx-article-optimize/
+output/wx-article-optimize-skill/
 ├── {文章标题}.md                  # 最终 Markdown
 └── tmp/
     └── {文章标题}/

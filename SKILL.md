@@ -1,8 +1,8 @@
 ---
-name: wx-article-optimize
+name: wx-article-optimize-skill
 description: >
   微信公众号文章抓取 + Markdown 优化工作流。当用户给出 mp.weixin.qq.com 文章链接并要求优化、重排版、提炼、结构化处理时触发。
-  覆盖 curl + MicroMessenger UA 绕过验证页抓取、HTML 正文提取与图片/视频解析、去冗余保留核心观点的 Markdown 优化、图片与视频链接保留、保存到 output/wx-article-optimize。
+  覆盖 curl + MicroMessenger UA 绕过验证页抓取、HTML 正文提取与图片/视频解析、去冗余保留核心观点的 Markdown 优化、图片与视频链接保留、保存到 output/wx-article-optimize-skill。
   触发词：微信文章、公众号文章、优化、重排版、重新排版、restructure、微信链接、mp.weixin。
 ---
 
@@ -41,12 +41,12 @@ Fetch (curl+UA) → Extract Metadata → Parse Content (Images + Videos) → Opt
 curl -s -L \
   -H "User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.43(0x18002b2d) NetType/WIFI Language/zh_CN" \
   "<ARTICLE_URL>" \
-  -o output/wx-article-optimize/tmp/wechat_article.html && wc -c output/wx-article-optimize/tmp/wechat_article.html
+  -o output/wx-article-optimize-skill/tmp/wechat_article.html && wc -c output/wx-article-optimize-skill/tmp/wechat_article.html
 ```
 
 **检查**：文件大小应 > 10KB。若 < 5KB，很可能抓到了验证页，需告知用户。
 
-> **中间产物目录**：Step 2 提取标题后，创建 `output/wx-article-optimize/tmp/<文章标题>/` 目录，将 Step 1 的 `wechat_article.html` 移入，后续所有中间文件（`article_content.html`、`article_images.txt`、`article_videos.txt`、`article_text.txt`）均存放于此目录，避免多任务并发冲突。
+> **中间产物目录**：Step 2 提取标题后，创建 `output/wx-article-optimize-skill/tmp/<文章标题>/` 目录，将 Step 1 的 `wechat_article.html` 移入，后续所有中间文件（`article_content.html`、`article_images.txt`、`article_videos.txt`、`article_text.txt`）均存放于此目录，避免多任务并发冲突。
 
 ---
 
@@ -461,7 +461,7 @@ Content...
 More content...
 """
 
-with open('output/wx-article-optimize/Filename.md', 'w', encoding='utf-8') as f:
+with open('output/wx-article-optimize-skill/Filename.md', 'w', encoding='utf-8') as f:
     f.write(md)
 ```
 
@@ -471,15 +471,15 @@ with open('output/wx-article-optimize/Filename.md', 'w', encoding='utf-8') as f:
 
 **文件命名**：基于文章标题，去除特殊字符，空格替换为下划线，如 `Claude_Code主循环Query流程深度拆解.md`。
 
-**保存路径**：`output/wx-article-optimize/` 目录（相对于当前 workspace）。中间产物存放在 `output/wx-article-optimize/tmp/<文章标题>/`。
+**保存路径**：`output/wx-article-optimize-skill/` 目录（相对于当前 workspace）。中间产物存放在 `output/wx-article-optimize-skill/tmp/<文章标题>/`。
 
 **呈现**：调用 `present_files` 工具将最终文件展示给用户。
 
-**清理临时文件**：MD 文件保存并验证完成后，删除 `output/wx-article-optimize/tmp/<文章标题>/` 下的 `wechat_article.html` 和 `article_content.html`，并清理内容为空的 txt 文件（如 `article_videos.txt` 在无视频时会是空文件）；保留有内容的 txt 文件（`article_images.txt`、`article_videos.txt`、`article_text.txt`）以备后续查阅或调试。
+**清理临时文件**：MD 文件保存并验证完成后，删除 `output/wx-article-optimize-skill/tmp/<文章标题>/` 下的 `wechat_article.html` 和 `article_content.html`，并清理内容为空的 txt 文件（如 `article_videos.txt` 在无视频时会是空文件）；保留有内容的 txt 文件（`article_images.txt`、`article_videos.txt`、`article_text.txt`）以备后续查阅或调试。
 
 ```python
 import os, glob
-tmp_dir = 'output/wx-article-optimize/tmp/<文章标题>'
+tmp_dir = 'output/wx-article-optimize-skill/tmp/<文章标题>'
 for f in glob.glob(os.path.join(tmp_dir, '*.txt')):
     if os.path.getsize(f) == 0:
         os.remove(f)
