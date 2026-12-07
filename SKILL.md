@@ -1,24 +1,24 @@
 ---
-name: wx-article-optimize-skill
-display_name: 微信文章优化
-display_name_en: WeChat Article Optimizer
-description: "抓取微信公众号文章（mp.weixin.qq.com）并重排为结构化 Markdown：提取正文、图片与视频，删除口语过渡、重复引导和广告。当用户给出公众号文章链接，要求优化、重排版、重新排版、提炼、结构化或整理成 Markdown 时使用。触发词：微信文章、公众号文章、微信链接、mp.weixin、优化、重排版、restructure。"
-description_zh: "抓取公众号文章正文、图片与视频，去除冗余并重排为图文位置正确的结构化 Markdown。"
+name: wechat-article-refiner
+display_name: 微信公众号文章精编
+display_name_en: WeChat Article Refiner
+description: "抓取微信公众号文章（mp.weixin.qq.com）并重排为结构化 Markdown：提取正文、图片与视频，删除口语过渡、重复引导和广告。当用户给出公众号文章链接，要求精编、优化、重排版、重新排版、提炼、结构化或整理成 Markdown 时使用。触发词：微信文章、公众号文章、微信链接、mp.weixin、精编、优化、重排版、restructure。"
+description_zh: "抓取公众号文章正文、图片与视频，去除冗余并精编为图文位置正确的结构化 Markdown。"
 description_en: "Fetch WeChat official-account articles and restructure them into clean, well-organized Markdown while keeping every image and video in place."
 examples_zh:
   - "优化这篇公众号文章，整理成 Markdown：https://mp.weixin.qq.com/s/xxxxx"
   - "把这篇公众号文章的正文提取出来，保留图片和视频位置：https://mp.weixin.qq.com/s/xxxxx"
-  - "重排这篇文章并保存为 output/wx-article-optimize-skill/AI编程上下文管理.md：https://mp.weixin.qq.com/s/xxxxx"
+  - "重排这篇文章并保存为 output/wechat-article-refiner/AI编程上下文管理.md：https://mp.weixin.qq.com/s/xxxxx"
 examples_en:
   - "Optimize this WeChat article and convert it to Markdown: https://mp.weixin.qq.com/s/xxxxx"
   - "Extract the body text of this WeChat article, keeping images and videos in place: https://mp.weixin.qq.com/s/xxxxx"
-  - "Restructure this article and save it as output/wx-article-optimize-skill/context-management.md: https://mp.weixin.qq.com/s/xxxxx"
-version: 1.2.0
+  - "Restructure this article and save it as output/wechat-article-refiner/context-management.md: https://mp.weixin.qq.com/s/xxxxx"
+version: 1.0.0
 author: 刘仁奎
 license: MIT
 ---
 
-# 微信文章优化
+# 微信公众号文章精编
 
 把公众号文章整理为干净、可读、图文位置正确的 Markdown。抓取、解析、媒体渲染与结构校验由 `scripts/wechat_article.py` 完成（Python 3.9+ 标准库），模型只负责理解内容与重写正文。正文超链接转为 Markdown 链接保留；文末广告/关注卡片图默认识别并剔除。
 
@@ -36,7 +36,8 @@ license: MIT
 |:---|:---:|:---|
 | 文章 URL | 是 | `https://mp.weixin.qq.com/s/...` |
 | 输出文件名 | 否 | 默认由文章标题清洗生成 |
-| 输出目录 | 否 | 默认 `output/wx-article-optimize-skill/` |
+| 输出目录 | 否 | 默认 `output/wechat-article-refiner/` |
+| 中间产物 | 否 | `validate` PASS 后默认移入系统回收站；加 `--keep-intermediates` 保留 |
 | 精简强度 | 否 | 默认约 30–35%，只删冗余，不删事实 |
 | 视频处理 | 否 | 默认保留；脚本按来源生成可跳转卡片或微信内查看提示 |
 | 广告图处理 | 否 | 默认识别并剔除文末广告/关注卡片；`--keep-ads` 可保留 |
@@ -46,6 +47,7 @@ license: MIT
 - 可访问 `mp.weixin.qq.com` 与 `mmbiz.qpic.cn`；文章公开可访问，无需 API Key。
 - Python 3.9+，仅标准库，无需安装依赖。
 - 可读写工作区文件；需要把最终文件展示给用户。
+- 可使用系统回收站；Windows 无 `send2trash` 时会提示保留任务目录。
 
 ## 执行约束
 
@@ -65,7 +67,7 @@ license: MIT
 - `assets.json` 中的链接 URL 全部出现在成稿中。
 - H2 章节建议不少于 3 个；不存在空标题。
 - URL 中无 `&amp;`。
-- 临时 HTML 已清理，有内容的 txt 保留。
+- `validate` PASS 后任务目录默认移入系统回收站；加 `--keep-intermediates` 时保留 `assets.json` 与 txt 供复核。
 
 ## 工作流
 
@@ -78,14 +80,15 @@ fetch → extract → 写草稿（占位符）→ render → validate → 交付
 | `fetch` | 用 MicroMessenger UA 抓取 HTML，写入 `fetch.json` |
 | `extract` | 提取标题/公众号/时间、正文、图片、视频、超链接，剔除广告图，生成 `assets.json`，并把任务目录重命名为文章标题 |
 | `render` | 把草稿中的 `{{IMAGE_n}}` / `{{VIDEO_n}}` 渲染为图片与视频卡片 |
-| `validate` | 校验 H1、归因、空章节、媒体数量、超链接、占位符与 `&amp;` |
+| `validate` | 校验 H1、归因、空章节、媒体数量、超链接、占位符与 `&amp;`；PASS 后默认把任务目录移入回收站 |
+| `cleanup` | 手动把任务目录移入系统回收站 |
 
 以下命令在技能目录执行；若当前目录不同，把 `scripts/wechat_article.py` 换成该技能目录下的绝对路径。
 
 ## Step 1: 抓取
 
 ```bash
-TASK="output/wx-article-optimize-skill/tmp/$(date +%Y%m%d-%H%M%S)"
+TASK="output/wechat-article-refiner/tmp/$(date +%Y%m%d-%H%M%S)"
 python3 scripts/wechat_article.py fetch "<文章URL>" --out "$TASK"
 ```
 
@@ -166,7 +169,7 @@ python3 scripts/wechat_article.py extract "$TASK" --source-url "<文章URL>"
 ## Step 4: 渲染
 
 ```bash
-OUT="output/wx-article-optimize-skill/<文章标题>.md"
+OUT="output/wechat-article-refiner/<文章标题>.md"
 python3 scripts/wechat_article.py render "<任务目录>" "<任务目录>/draft.md" --out "$OUT"
 ```
 
@@ -182,9 +185,10 @@ python3 scripts/wechat_article.py validate "<任务目录>" "$OUT"
 ```
 
 - 退出码 0 才能交付；非 0 时按报错修复草稿，重跑 `render` 与 `validate`。
+- 默认在 PASS 后把整个任务目录移入系统回收站；需要复核时加 `--keep-intermediates`。
+- 回收站不可用时会给出 WARN 并保留目录，不会永久删除；也可手动运行 `cleanup`。
 - 用 `present_files` 展示最终 Markdown。
-- 任务目录已按标题命名，与最终 Markdown 同名，便于对照排查。
-- 清理：删除任务目录下的 `wechat_article.html`、`article_content.html` 和内容为空的 txt；保留 `article_images.txt`、`article_videos.txt`、`article_text.txt` 以便追溯。
+- 任务目录已按标题命名，与最终 Markdown 同名，便于在回收站中识别。
 
 ## Pitfalls
 

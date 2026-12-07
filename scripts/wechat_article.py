@@ -8,7 +8,8 @@
     python3 wechat_article.py fetch <URL> --out <任务目录>
     python3 wechat_article.py extract <任务目录> [--source-url <URL>]
     python3 wechat_article.py render <任务目录> <草稿.md> --out <成稿.md>
-    python3 wechat_article.py validate <任务目录> <成稿.md>
+    python3 wechat_article.py validate <任务目录> <成稿.md> [--keep-intermediates]
+    python3 wechat_article.py cleanup <任务目录>
 """
 
 import argparse
@@ -16,9 +17,11 @@ import html as html_lib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
-from urllib.parse import unquote
+from urllib.parse import unquote, quote
 from urllib.request import Request, urlopen
 
 UA = (
@@ -78,6 +81,80 @@ def write_json(path, data):
 
 def load_json(path):
     return json.loads(read_text(path))
+
+
+def unique_path(parent, name):
+    """返回不冲突的目标路径，保留原文件名并追加 (2)、(3)。"""
+    candidate = os.path.join(parent, name)
+    if not os.path.exists(candidate):
+        return candidate
+    stem, ext = os.path.splitext(name)
+    index = 2
+    while True:
+        candidate = os.path.join(parent, "%s (%d)%s" % (stem, index, ext))
+        if not os.path.exists(candidate):
+            return candidate
+        index += 1
+
+
+def move_to_trash(path):
+    """把目录移入系统回收站；优先使用 send2trash，缺失时回退到平台实现。"""
+    target = os.path.abspath(path)
+    if not os.path.isdir(target):
+        raise RuntimeError("不是目录：%s" % target)
+
+    try:
+        from send2trash import send2trash  # 可选依赖，存在时优先使用
+    except ImportError:
+        send2trash = None
+    if send2trash is not None:
+        send2trash(target)
+        return target
+
+    if sys.platform == "darwin":
+        trash = os.path.expanduser("~/.Trash")
+        os.makedirs(trash, exist_ok=True)
+        destination = unique_path(trash, os.path.basename(target))
+        shutil.move(target, destination)
+        return destination
+
+    if sys.platform.startswith("linux"):
+        for command in (["gio", "trash", target], ["trash-put", target]):
+            try:
+                result = subprocess.run(command, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, check=False)
+            except FileNotFoundError:
+                continue
+            if result.returncode == 0:
+                return target
+
+        data_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+        files_dir = os.path.join(data_home, "Trash", "files")
+        info_dir = os.path.join(data_home, "Trash", "info")
+        os.makedirs(files_dir, exist_ok=True)
+        os.makedirs(info_dir, exist_ok=True)
+        destination = unique_path(files_dir, os.path.basename(target))
+        info_path = os.path.join(info_dir, os.path.basename(destination) + ".trashinfo")
+        write_text(info_path, "[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (
+            quote(target), time.strftime("%Y-%m-%dT%H:%M:%S")))
+        shutil.move(target, destination)
+        return destination
+
+    raise RuntimeError("当前平台无法访问系统回收站，请安装 send2trash 或使用 --keep-intermediates。")
+
+
+def trash_task_dir(task_dir):
+    try:
+        destination = move_to_trash(task_dir)
+    except Exception as exc:
+        print("WARN: 中间产物未能移入回收站：%s" % exc, file=sys.stderr)
+        return False
+    print("中间产物已移入回收站：%s" % destination)
+    parent = os.path.dirname(os.path.abspath(task_dir))
+    if os.path.basename(parent) == "tmp" and os.path.isdir(parent) and not os.listdir(parent):
+        os.rmdir(parent)
+        print("已移除空目录：%s" % parent)
+    return True
 
 
 def attr_url(value):
@@ -752,7 +829,15 @@ def cmd_validate(args):
         print("FAIL: %d 项未通过" % len(errors), file=sys.stderr)
         return 1
     print("PASS: 结构与媒体检查通过")
+    if args.keep_intermediates:
+        print("中间产物已保留：%s" % args.task_dir)
+    else:
+        trash_task_dir(args.task_dir)
     return 0
+
+
+def cmd_cleanup(args):
+    return 0 if trash_task_dir(args.task_dir) else 1
 
 
 # ---------------------------------------------------------------- 入口
@@ -762,7 +847,7 @@ def build_parser():
         prog="wechat_article.py",
         description="微信公众号文章抓取、解析、渲染与校验（仅标准库）。",
     )
-    parser.add_argument("--version", action="version", version="1.2.0")
+    parser.add_argument("--version", action="version", version="1.0.0")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     fetch = subparsers.add_parser("fetch", help="用 MicroMessenger UA 抓取文章 HTML")
@@ -787,7 +872,13 @@ def build_parser():
     validate = subparsers.add_parser("validate", help="校验成稿结构与媒体完整性")
     validate.add_argument("task_dir")
     validate.add_argument("file")
+    validate.add_argument("--keep-intermediates", action="store_true",
+                          help="校验通过后保留任务目录")
     validate.set_defaults(func=cmd_validate)
+
+    cleanup = subparsers.add_parser("cleanup", help="把任务目录移入系统回收站")
+    cleanup.add_argument("task_dir")
+    cleanup.set_defaults(func=cmd_cleanup)
 
     return parser
 
